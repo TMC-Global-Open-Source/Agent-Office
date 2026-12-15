@@ -45,6 +45,7 @@ export function AgentPresence({
   loungeIndex,
   selected,
   reducedMotion,
+  darkTheme,
   onSelect,
   waterVisit = null,
   coffeeVisit = null,
@@ -60,6 +61,7 @@ export function AgentPresence({
   loungeIndex: number | undefined;
   selected: boolean;
   reducedMotion: boolean;
+  darkTheme: boolean;
   onSelect: () => void;
   waterVisit?: WaterVisit | null;
   coffeeVisit?: WaterVisit | null;
@@ -410,7 +412,12 @@ export function AgentPresence({
       />
       {leaving && labels && (
         <OfficeLabel position={[0, 1, 0]} offset={1.1}>
-          <Text fontSize={0.17} color="#263c42" outlineWidth={0.01} outlineColor="#f3eee4">
+          <Text
+            fontSize={0.17}
+            color={darkTheme ? "#e1efec" : "#263c42"}
+            outlineWidth={0.01}
+            outlineColor={darkTheme ? "#172326" : "#f3eee4"}
+          >
             {homeTime < homeTimeline.desk
               ? "Heading home"
               : homeTime < homeTimeline.shutdown
@@ -423,7 +430,12 @@ export function AgentPresence({
       )}
       {bossing && labels && (
         <OfficeLabel position={[0, 1, 0]} offset={1.1}>
-          <Text fontSize={0.17} color="#b11f4b" outlineWidth={0.01} outlineColor="#f3eee4">
+          <Text
+            fontSize={0.17}
+            color={darkTheme ? "#fd8ea1" : "#b11f4b"}
+            outlineWidth={0.01}
+            outlineColor={darkTheme ? "#172326" : "#f3eee4"}
+          >
             {running ? "Boss! Look busy!" : "Definitely working!"}
           </Text>
         </OfficeLabel>
@@ -435,9 +447,9 @@ export function AgentPresence({
         <OfficeLabel position={[0, 1, 0]} offset={1.1}>
           <Text
             fontSize={0.17}
-            color="#b11f4b"
+            color={darkTheme ? "#fd8ea1" : "#b11f4b"}
             outlineWidth={0.01}
-            outlineColor="#f3eee4"
+            outlineColor={darkTheme ? "#172326" : "#f3eee4"}
             maxWidth={2.8}
             textAlign="center"
           >
@@ -453,9 +465,9 @@ export function AgentPresence({
         <OfficeLabel position={[0, 1, 0]} offset={1.1}>
           <Text
             fontSize={0.15}
-            color="#526b72"
+            color={darkTheme ? "#e1efec" : "#526b72"}
             outlineWidth={0.008}
-            outlineColor="#f3eee4"
+            outlineColor={darkTheme ? "#172326" : "#f3eee4"}
             maxWidth={2.8}
             textAlign="center"
           >
@@ -471,9 +483,9 @@ export function AgentPresence({
         <OfficeLabel position={[0, 1, 0]} offset={1.1}>
           <Text
             fontSize={0.15}
-            color="#526b72"
+            color={darkTheme ? "#e1efec" : "#526b72"}
             outlineWidth={0.008}
-            outlineColor="#f3eee4"
+            outlineColor={darkTheme ? "#172326" : "#f3eee4"}
             maxWidth={2.8}
             textAlign="center"
           >

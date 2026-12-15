@@ -14,10 +14,12 @@ export function JanitorEncounter({
   allIdle,
   reducedMotion,
   labels,
+  darkTheme,
 }: {
   allIdle: boolean;
   reducedMotion: boolean;
   labels: boolean;
+  darkTheme: boolean;
 }) {
   const encounter = useRef(createJanitorEncounter());
   const root = useRef<THREE.Group>(null);
@@ -148,10 +150,10 @@ export function JanitorEncounter({
         <OfficeLabel position={[0, 1, 0]} offset={1.1}>
           <Text
             fontSize={0.14}
-            color="#465b7c"
+            color={darkTheme ? "#dce9ff" : "#465b7c"}
             anchorX="center"
             outlineWidth={0.008}
-            outlineColor="#f3eee4"
+            outlineColor={darkTheme ? "#172326" : "#f3eee4"}
           >
             {reducedMotion ? "JANITOR · QUIET VISIT" : `JANITOR · ${caption ?? "VISITOR"}`}
           </Text>

@@ -29,6 +29,7 @@ it("excludes secrets, generated assets, database sidecars and runtime state", ()
     "Install-Agent-Office.cmd",
     "Uninstall-Agent-Office.cmd",
     "Enable-Autostart-Agent-Office.cmd",
+    "Enable-Shared-Autostart-Agent-Office.cmd",
     "Disable-Autostart-Agent-Office.cmd",
     "scripts/Start-AgentOfficeAutostart.ps1",
     "scripts/office-paths.mjs",

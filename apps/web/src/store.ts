@@ -18,6 +18,7 @@ import {
 } from "@agent-office/shared";
 
 const api = "/api/v1";
+export type ThemePreference = "system" | "light" | "dark";
 
 export interface Desk {
   id: string;
@@ -32,6 +33,8 @@ interface OfficeStore {
   usageError: string | null;
   refreshUsage: () => Promise<void>;
   officeView: OfficeView;
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   cameraState: CameraState | null;
   setOfficeView: (view: OfficeView) => void;
   setCameraState: (camera: CameraState) => void;
@@ -95,6 +98,8 @@ export const useOfficeStore = create<OfficeStore>()(
         }
       },
       officeView: "isometric",
+      theme: "system",
+      setTheme: (theme) => set({ theme }),
       cameraState: null,
       setOfficeView: (officeView) => set({ officeView, cameraState: null }),
       setCameraState: (cameraState) => set({ cameraState }),
@@ -177,6 +182,7 @@ export const useOfficeStore = create<OfficeStore>()(
       partialize: (state) => ({
         showAgentSource: state.showAgentSource,
         officeView: state.officeView,
+        theme: state.theme,
         cameraState: state.cameraState,
         labels: state.labels,
         decorations: state.decorations,

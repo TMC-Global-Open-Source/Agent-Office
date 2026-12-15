@@ -1,3 +1,5 @@
+param([switch]$Share)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $stateDir = Join-Path $root '.agent-office'
@@ -6,7 +8,9 @@ $log = Join-Path $stateDir 'autostart.log'
 "`n[$([DateTime]::Now.ToString('o'))] Starting Agent Office at Windows sign-in." |
     Out-File -LiteralPath $log -Append -Encoding utf8
 $ErrorActionPreference = 'Continue'
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Launch-AgentOffice.ps1') -NoBrowser 2>&1 |
+$launchArguments = @('-NoBrowser')
+if ($Share) { $launchArguments += '-Share' }
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Launch-AgentOffice.ps1') @launchArguments 2>&1 |
     Out-File -LiteralPath $log -Append -Encoding utf8
 $exitCode = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'

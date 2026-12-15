@@ -2,7 +2,15 @@ import { Line, Text } from "@react-three/drei";
 import type { SubagentTeam } from "./subagent-layout.js";
 import { OfficeLabel } from "./OfficeLabel.js";
 
-export function SubagentTeams({ teams, labels }: { teams: SubagentTeam[]; labels: boolean }) {
+export function SubagentTeams({
+  teams,
+  labels,
+  darkTheme,
+}: {
+  teams: SubagentTeam[];
+  labels: boolean;
+  darkTheme: boolean;
+}) {
   return (
     <>
       {teams.map((team) => {
@@ -20,13 +28,13 @@ export function SubagentTeams({ teams, labels }: { teams: SubagentTeam[]; labels
                 [left, 0.005, front],
                 [left, 0.005, back],
               ]}
-              color="#b11f4b"
+              color={darkTheme ? "#fd8ea1" : "#b11f4b"}
               lineWidth={2}
             />
             {labels && (
               <OfficeLabel position={[(left + right) / 2, 0.1, back]} offset={0.3}>
                 <Text
-                  color="#9a1a41"
+                  color={darkTheme ? "#fd8ea1" : "#9a1a41"}
                   fontSize={0.16}
                   maxWidth={right - left - 0.3}
                   textAlign="center"
