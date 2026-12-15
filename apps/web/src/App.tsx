@@ -13,12 +13,14 @@ import {
   List,
   Maximize,
   Minimize,
+  Moon,
   MonitorCog,
   RefreshCw,
   Search,
   Settings2,
   Signal,
   SignalZero,
+  Sun,
   Table2,
   X,
   ZoomIn,
@@ -33,7 +35,13 @@ import { attentionQueue, waitingLabel } from "./attention-queue.js";
 import { creditLabel, tokenTotal } from "./token-counts.js";
 import { officeViews, type OfficeView } from "./office/camera-views.js";
 import { everyoneIdle } from "./office/janitor-animation.js";
-import { filterAgents, statusColors, statusLabels, useOfficeStore } from "./store.js";
+import {
+  filterAgents,
+  statusColors,
+  statusLabels,
+  useOfficeStore,
+  type ThemePreference,
+} from "./store.js";
 import { AgentReports } from "./AgentReports.js";
 
 const stateFilters: Array<AgentState | "all"> = [
@@ -715,7 +723,15 @@ export function AgentDetails({
   );
 }
 
-function SettingsPanel({ onClose }: { onClose: () => void }) {
+function SettingsPanel({
+  onClose,
+  theme,
+  onThemeChange,
+}: {
+  onClose: () => void;
+  theme: ThemePreference;
+  onThemeChange: (theme: ThemePreference) => void;
+}) {
   const state = useOfficeStore();
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [saveMessage, setSaveMessage] = useState("");
@@ -788,6 +804,20 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             <X size={18} />
           </button>
         </div>
+        <label className="setting-row">
+          <span>Theme</span>
+          <select
+            value={theme}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === "system" || value === "light" || value === "dark") onThemeChange(value);
+            }}
+          >
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
         {options.map(([key, label]) => (
           <label className="setting-row" key={key}>
             <span>{label}</span>
@@ -931,6 +961,28 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
 export function App() {
   const [reportSelection, setReportSelection] = useState<{ agentId?: string } | null>(null);
   const state = useOfficeStore();
+  const [themeOverride, setThemeOverride] = useState<"light" | "dark" | null>(() => {
+    const value = new URLSearchParams(window.location.search).get("scoutTheme");
+    return value === "light" || value === "dark" ? value : null;
+  });
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  const themePreference = themeOverride ?? state.theme;
+  const darkTheme = themePreference === "dark" || (themePreference === "system" && systemDark);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const update = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkTheme ? "dark" : "light";
+  }, [darkTheme]);
+  const setTheme = (theme: ThemePreference) => {
+    setThemeOverride(null);
+    state.setTheme(theme);
+  };
   const openReports = (agentId?: string) => {
     setReportSelection({ agentId });
     state.select(null);
@@ -1091,6 +1143,14 @@ export function App() {
             Refresh
           </button>
           <button
+            className="icon-button"
+            onClick={() => setTheme(darkTheme ? "light" : "dark")}
+            aria-label={darkTheme ? "Switch to light mode" : "Switch to dark mode"}
+            title={darkTheme ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {darkTheme ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <button
             className="icon-button topbar-settings"
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
@@ -1179,6 +1239,7 @@ export function App() {
                 shadows={state.shadows}
                 performanceMode={state.performanceMode}
                 reducedMotion={reducedMotion}
+                darkTheme={darkTheme}
                 resetRef={resetRef}
                 zoomRef={zoomRef}
               />
@@ -1420,7 +1481,13 @@ export function App() {
           // The browser only shows the fullscreen element, so the profile must render inside it.
           fullscreen && sceneRef.current ? sceneRef.current : document.body,
         )}
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsPanel
+          onClose={() => setSettingsOpen(false)}
+          theme={themePreference}
+          onThemeChange={setTheme}
+        />
+      )}
     </main>
   );
 }

@@ -34,7 +34,8 @@ button {
   cursor: pointer;
 }
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #55a8b9;
   outline-offset: 2px;
 }
@@ -912,6 +913,14 @@ a:hover {
   width: 16px;
   height: 16px;
 }
+.setting-row select {
+  padding: 6px 8px;
+  border: 1px solid #dde4de;
+  border-radius: 6px;
+  background: #fff;
+  color: #40595b;
+  font: inherit;
+}
 .provider-settings {
   display: grid;
   gap: 9px;
@@ -1107,6 +1116,150 @@ a:hover {
 }
 .performance-panel strong {
   letter-spacing: 0.6px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e1ecea;
+  background: #121b1d;
+}
+html[data-theme="dark"]
+  :is(.topbar, .scene-wrap, .detail-panel, .setting-row, .provider-settings, .detail-grid) {
+  border-color: #3a4b4d;
+}
+html[data-theme="dark"]
+  :is(.brand-mark, h1, .summary-count, .rail-title h2, .panel-heading h2, .agent-row-main strong) {
+  color: #e1efec;
+}
+html[data-theme="dark"] .brand-mark > svg {
+  background: #284640;
+  color: #a4d8c6;
+}
+html[data-theme="dark"]
+  :is(
+    .eyebrow,
+    .brand-mark span,
+    .subtitle,
+    .summary-item,
+    .sync-time,
+    .scene-caption,
+    .reduced-note,
+    .settings-footnote,
+    .confidence-line,
+    .detail-grid dt,
+    .evidence-block p small,
+    .attention-copy small,
+    .roster-copy small,
+    .agent-row-main small,
+    .empty-state
+  ) {
+  color: #a2b6b3;
+}
+html[data-theme="dark"]
+  :is(
+    .connection-pill,
+    .scene-caption > span:first-child,
+    .footer-toggle,
+    .setting-row,
+    .provider-settings label,
+    .provider-settings h3,
+    .detail-reason,
+    .detail-grid dd,
+    .evidence-block h3,
+    .evidence-block p,
+    .agent-color-settings label,
+    .agent-row-state,
+    .token-usage-card p
+  ) {
+  color: #bed0cd;
+}
+html[data-theme="dark"]
+  :is(.scope-pill, .rail-card, .settings-panel, .detail-panel, .scene-wrap.list-view) {
+  background: #202e30;
+  border-color: #3a4b4d;
+  color: #d3e2df;
+}
+html[data-theme="dark"]
+  :is(
+    .icon-button,
+    .search-box,
+    .repository-select select,
+    .setting-row select,
+    .provider-settings input,
+    .provider-settings textarea
+  ) {
+  background: #293a3c;
+  border-color: #496062;
+  color: #dcebe8;
+}
+html[data-theme="dark"] .search-box input {
+  color: #e1efec;
+}
+html[data-theme="dark"] :is(.filter-tab, .search-box button, .demo-open) {
+  color: #afc2bf;
+}
+html[data-theme="dark"] .search-box input::placeholder {
+  color: #afc2bf;
+}
+html[data-theme="dark"]
+  :is(
+    .filter-tab:hover,
+    .icon-button:hover,
+    .scene-controls .icon-button:focus-visible,
+    .fullscreen-button:focus-visible,
+    .attention-item:hover,
+    .roster-item:hover,
+    .roster-item.selected,
+    .agent-row:hover
+  ) {
+  background: #344b4c;
+  color: #f0faf7;
+}
+html[data-theme="dark"] .filter-tab.active {
+  background: #33766f;
+  color: #fff;
+}
+html[data-theme="dark"] :is(.scene-controls .icon-button, .fullscreen-button) {
+  background: #203133d9;
+  border-color: #708582;
+  color: #e1efec;
+}
+html[data-theme="dark"] :is(.attention-item, .roster-item, .agent-row, .demo-event) {
+  border-color: #3a4b4d;
+  color: #d3e2df;
+}
+html[data-theme="dark"] :is(.rail-count, .inference-badge, .health-card) {
+  background: #304542;
+  color: #c4ded3;
+}
+html[data-theme="dark"] :is(.health-card strong, .health-card small, .health-clock, .rail-empty) {
+  color: #b6d2c7;
+}
+html[data-theme="dark"] :is(.attention-card .rail-count, .attention-icon, .error-banner) {
+  background: #51332e;
+  color: #ffb6a8;
+}
+html[data-theme="dark"] .demo-card {
+  background: #353328;
+  border-color: #655b3f;
+}
+html[data-theme="dark"] :is(.more-agents, a, .footer-toggle.selected) {
+  color: #8bd1c7;
+}
+html[data-theme="dark"] .scene-wrap {
+  background: #172326;
+}
+html[data-theme="dark"] :is(.scene-empty, .scene-empty strong) {
+  color: #d1e2de;
+}
+html[data-theme="dark"] .modal-scrim {
+  background: #000a;
+}
+html[data-theme="dark"] .token-usage-card {
+  --cp-border: #496062;
+  --cp-surface: #293a3c;
+  --cp-text: #e1efec;
+  --cp-text-muted: #b2c7c2;
+  --cp-accent: #fd8ea1;
 }
 .spin {
   animation: spin 1s linear infinite;

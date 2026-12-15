@@ -157,7 +157,7 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
       const { root, environment, port } = await fixture();
       const startup = join(directory!, "isolated Startup");
       await mkdir(startup);
-      const manage = (action: string, appRoot = root) =>
+      const manage = (action: string, appRoot = root, share = false) =>
         spawnSync(
           "powershell.exe",
           [
@@ -170,6 +170,7 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
             action,
             "-StartupDirectory",
             startup,
+            ...(share ? ["-Share"] : []),
           ],
           { env: environment, encoding: "utf8", timeout: 45_000 },
         );
@@ -177,22 +178,36 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
       const enable = manage("Enable");
       expect(enable.status, enable.stdout + enable.stderr).toBe(0);
       expect(manage("Enable").stdout).toContain("already enabled");
-      const probe = spawnSync(
-        "powershell.exe",
-        [
-          "-NoProfile",
-          "-Command",
-          "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_SHORTCUT); $s | Select-Object TargetPath,Arguments,WorkingDirectory | ConvertTo-Json -Compress",
-        ],
-        { env: { ...environment, TEST_SHORTCUT: shortcut }, encoding: "utf8" },
-      );
-      expect(probe.status, probe.stderr).toBe(0);
-      const spec = JSON.parse(probe.stdout);
+      const readShortcut = () => {
+        const probe = spawnSync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_SHORTCUT); $s | Select-Object TargetPath,Arguments,WorkingDirectory | ConvertTo-Json -Compress",
+          ],
+          { env: { ...environment, TEST_SHORTCUT: shortcut }, encoding: "utf8" },
+        );
+        expect(probe.status, probe.stderr).toBe(0);
+        return JSON.parse(probe.stdout) as {
+          TargetPath: string;
+          Arguments: string;
+          WorkingDirectory: string;
+        };
+      };
+      const spec = readShortcut();
       expect(spec.TargetPath.toLowerCase()).toMatch(/powershell\.exe$/);
       expect(spec.Arguments).toContain(
         `-File "${join(root, "scripts", "Start-AgentOfficeAutostart.ps1")}"`,
       );
       expect(spec.WorkingDirectory).toBe(root);
+
+      const shared = manage("Enable", root, true);
+      expect(shared.status, shared.stdout + shared.stderr).toBe(0);
+      expect(readShortcut().Arguments).toBe(`${spec.Arguments} -Share`);
+      expect(manage("Enable", root, true).stdout).toContain("already enabled");
+      expect(manage("Enable").status).toBe(0);
+      expect(readShortcut().Arguments).toBe(spec.Arguments);
 
       try {
         const run = spawnSync(
@@ -221,6 +236,7 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
             await new Promise((resolve) => setTimeout(resolve, 200));
         }
         expect(log).toContain("Agent Office is running");
+        expect(manage("Enable", root, true).status).toBe(0);
         expect(manage("Disable").status).toBe(0);
         expect((await fetch(`http://127.0.0.1:${port}/api/v1/health`)).ok).toBe(true);
         expect(manage("Disable").stdout).toContain("not enabled");
@@ -241,6 +257,86 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
       }
     }, 90_000);
 
+    it("passes shared mode through the sign-in launcher without changing settings", async () => {
+      directory = await mkdtemp(join(tmpdir(), "agent-office-autostart-"));
+      const scripts = join(directory, "scripts");
+      await mkdir(scripts);
+      await cp(
+        join(sourceRoot, "scripts", "Start-AgentOfficeAutostart.ps1"),
+        join(scripts, "Start-AgentOfficeAutostart.ps1"),
+      );
+      await writeFile(
+        join(scripts, "Launch-AgentOffice.ps1"),
+        "param([switch]$NoBrowser, [switch]$Share)\n" +
+          "if (-not $NoBrowser -or -not $Share) { exit 1 }\n" +
+          "Write-Output 'Shared launch received'\n",
+      );
+      const result = spawnSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          join(scripts, "Start-AgentOfficeAutostart.ps1"),
+          "-Share",
+        ],
+        { encoding: "utf8", timeout: 30_000 },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(await readFile(join(directory, ".agent-office", "autostart.log"), "utf8")).toContain(
+        "Shared launch received",
+      );
+    });
+
+    it("switches an owned startup shortcut between configured and shared modes", async () => {
+      directory = await mkdtemp(join(tmpdir(), "agent-office-shortcut-"));
+      const startup = directory;
+      const shortcut = join(startup, "Copilot Agent Office.lnk");
+      const run = (action: string, share = false) =>
+        spawnSync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            ". $env:TEST_SCRIPT; Set-OfficeAutostart $env:TEST_ACTION $env:TEST_ROOT $env:TEST_STARTUP -Share:($env:TEST_SHARE -eq 'true')",
+          ],
+          {
+            env: {
+              ...process.env,
+              TEST_SCRIPT: join(sourceRoot, "scripts", "Office-Autostart.ps1"),
+              TEST_ACTION: action,
+              TEST_ROOT: sourceRoot,
+              TEST_STARTUP: startup,
+              TEST_SHARE: String(share),
+            },
+            encoding: "utf8",
+          },
+        );
+      const argumentsOf = () => {
+        const probe = spawnSync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            "(New-Object -ComObject WScript.Shell).CreateShortcut($env:TEST_SHORTCUT).Arguments",
+          ],
+          { env: { ...process.env, TEST_SHORTCUT: shortcut }, encoding: "utf8" },
+        );
+        expect(probe.status, probe.stderr).toBe(0);
+        return probe.stdout.trim();
+      };
+      expect(run("Enable").status).toBe(0);
+      const local = argumentsOf();
+      expect(run("Enable", true).status).toBe(0);
+      expect(argumentsOf()).toBe(`${local} -Share`);
+      expect(run("Enable").status).toBe(0);
+      expect(argumentsOf()).toBe(local);
+      expect(run("Enable", true).status).toBe(0);
+      expect(run("Disable").status).toBe(0);
+      await expect(readFile(shortcut)).rejects.toMatchObject({ code: "ENOENT" });
+    }, 60_000);
+
     it("preserves a startup shortcut owned by another installation", async () => {
       const { root, environment } = await fixture();
       const startup = join(directory!, "isolated Startup");
@@ -257,7 +353,11 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
       );
       expect(create.status, create.stderr).toBe(0);
       const original = await readFile(path);
-      for (const action of ["Enable", "Disable"]) {
+      for (const [action, share] of [
+        ["Enable", false],
+        ["Enable", true],
+        ["Disable", false],
+      ] as const) {
         const result = spawnSync(
           "powershell.exe",
           [
@@ -270,6 +370,7 @@ describe.skipIf(process.platform !== "win32" || process.env.AGENT_OFFICE_INSTALL
             action,
             "-StartupDirectory",
             startup,
+            ...(share ? ["-Share"] : []),
           ],
           { env: environment, encoding: "utf8", timeout: 45_000 },
         );

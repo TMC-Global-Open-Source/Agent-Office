@@ -55,6 +55,9 @@ the reporting schema migration and rebuild, then launch it. Repair preserves dat
 are required. See [distribution, recovery and uninstall](docs/distribution.md)
 for release ZIPs/checksums, supported integrations and upgrade rollback.
 
+Use the theme button in the toolbar to switch between light and dark. Office
+settings also offers a System option; the choice is saved in each browser.
+
 ### Windows one-click setup and launch
 
 Install **Node.js LTS 22.13 or newer** and npm, then double-click
@@ -83,8 +86,15 @@ An already-running office is reused rather than starting a duplicate.
 After setup, run `Enable-Autostart-Agent-Office.cmd` to start the server in the
 background when **your Windows user signs in**. It does not start before sign-in
 or open a browser; use the desktop shortcut to view the dashboard. No administrator
-rights are required. Run `Disable-Autostart-Agent-Office.cmd` to remove this
-installation's startup shortcut; it does not stop a server already running.
+rights are required. To start in network-sharing mode instead, run
+`Enable-Shared-Autostart-Agent-Office.cmd`. It replaces this installation's
+existing autostart mode without changing the saved `HOST` setting; run the
+regular enable command to switch back. Shared mode exposes office information
+without login over HTTP, so use it only on a trusted network. Windows Firewall
+must allow inbound TCP port 4000 (or the configured port).
+
+Run `Disable-Autostart-Agent-Office.cmd` to remove the startup shortcut in either
+mode; it does not stop a server already running.
 Autostart failures are recorded in `.agent-office\autostart.log`, with server errors
 in `.agent-office\server-error.log`.
 

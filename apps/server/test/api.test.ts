@@ -1,8 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { networkInterfaces } from "node:os";
-import { app, isLoopbackAddress, prisma, provider, syncAgents } from "../src/app.js";
+import {
+  app,
+  attachSocketServer,
+  isLoopbackAddress,
+  prisma,
+  provider,
+  syncAgents,
+} from "../src/app.js";
 import * as usageAttribution from "../src/usage-attribution.js";
 import { emptyCounts } from "../src/usage-attribution.js";
 
@@ -234,6 +242,53 @@ describe("Agent Office API", () => {
     expect(await syncAgents()).toHaveLength(initial.length);
   });
 
+  it("emits removal once per departure, not for agents that remain or first appear away", async () => {
+    const snapshot = await provider.fetchAgents();
+    const [offline, missing, away] = snapshot;
+    const unseen = { ...offline!, id: "unseen-away", status: "offline" as const };
+    const fetch = vi.spyOn(provider, "fetchAgents").mockResolvedValue([...snapshot, unseen]);
+    const socket = attachSocketServer(createServer());
+    const emit = vi.spyOn(socket, "emit");
+    const removals = () =>
+      emit.mock.calls.filter(([event]) => event === "agent:removed").map(([, payload]) => payload);
+    try {
+      await syncAgents();
+      expect(removals()).toEqual([]);
+      await prisma.desk.deleteMany({ where: { agentId: { in: [missing!.id, away!.id] } } });
+      fetch.mockResolvedValue([
+        ...snapshot
+          .filter((agent) => agent.id !== missing!.id)
+          .map((agent) =>
+            agent.id === offline!.id
+              ? { ...agent, status: "offline" as const }
+              : agent.id === away!.id
+                ? { ...agent, status: "working" as const, metadata: { officeActivity: "away" } }
+                : agent,
+          ),
+        unseen,
+      ]);
+      await syncAgents();
+      expect(removals()).toHaveLength(3);
+      expect(removals()).toEqual(
+        expect.arrayContaining([{ id: offline!.id }, { id: missing!.id }, { id: away!.id }]),
+      );
+      await syncAgents();
+      expect(removals()).toHaveLength(3);
+
+      fetch.mockResolvedValue([offline!, unseen]);
+      await syncAgents();
+      emit.mockClear();
+      fetch.mockResolvedValue([{ ...offline!, status: "offline" }, unseen]);
+      await syncAgents();
+      expect(removals()).toEqual([{ id: offline!.id }]);
+      await syncAgents();
+      expect(removals()).toHaveLength(1);
+    } finally {
+      fetch.mockRestore();
+      socket.close();
+    }
+  });
+
   it("preserves desks and headcount when the provider refresh fails", async () => {
     const agents = await syncAgents();
     const desks = await prisma.desk.findMany();
@@ -437,6 +492,8 @@ describe("Agent Office API", () => {
     const attribution = vi
       .spyOn(usageAttribution, "readUsageAttribution")
       .mockReturnValue(emptyAttribution);
+    const socket = attachSocketServer(createServer());
+    const emit = vi.spyOn(socket, "emit");
     try {
       const sent = await request(app).post(`/api/v1/agents/${agent.id}/home`).expect(200);
       const startedAt = sent.body.data.metadata.homeDeparture.startedAt;
@@ -467,7 +524,11 @@ describe("Agent Office API", () => {
           }),
         },
       });
+      emit.mockClear();
       expect((await syncAgents()).find((item) => item.id === agent.id)).toBeUndefined();
+      expect(emit.mock.calls.filter(([event]) => event === "agent:removed")).toEqual([
+        ["agent:removed", { id: agent.id }],
+      ]);
       await request(app).get("/api/v1/usage/attribution").expect(200);
       expect(attribution.mock.lastCall?.[0].some((item) => item.id === agent.id)).toBe(true);
       expect(await prisma.desk.findUnique({ where: { agentId: agent.id } })).toBeNull();
@@ -477,6 +538,7 @@ describe("Agent Office API", () => {
         ),
       ).toBe(false);
       expect((await syncAgents()).find((item) => item.id === agent.id)).toBeUndefined();
+      expect(emit.mock.calls.filter(([event]) => event === "agent:removed")).toHaveLength(1);
 
       lookup.mockResolvedValue([
         {
@@ -494,6 +556,7 @@ describe("Agent Office API", () => {
     } finally {
       lookup.mockRestore();
       attribution.mockRestore();
+      socket.close();
     }
   });
 });

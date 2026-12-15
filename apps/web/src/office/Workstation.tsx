@@ -34,6 +34,7 @@ export const Workstation = memo(function Workstation({
   onSelect,
   labels,
   reducedMotion,
+  darkTheme,
   view,
 }: {
   agent: Agent;
@@ -42,6 +43,7 @@ export const Workstation = memo(function Workstation({
   onSelect: () => void;
   labels: boolean;
   reducedMotion: boolean;
+  darkTheme: boolean;
   view: OfficeView;
 }) {
   const root = useRef<THREE.Group>(null);
@@ -217,10 +219,10 @@ export const Workstation = memo(function Workstation({
             <Text
               position={[0, 0.18, 0]}
               fontSize={0.2}
-              color="#263c42"
+              color={darkTheme ? "#e1efec" : "#263c42"}
               anchorX="center"
               outlineWidth={0.008}
-              outlineColor="#f3eee4"
+              outlineColor={darkTheme ? "#172326" : "#f3eee4"}
               maxWidth={1.9}
               anchorY="bottom"
               textAlign="center"
@@ -230,11 +232,13 @@ export const Workstation = memo(function Workstation({
             <Text
               position={[0, 0, 0]}
               fontSize={0.19}
-              color={darkenHex(statusColors[agent.status], 0.65)}
+              color={
+                darkTheme ? statusColors[agent.status] : darkenHex(statusColors[agent.status], 0.65)
+              }
               anchorX="center"
               maxWidth={1.9}
               outlineWidth={0.01}
-              outlineColor="#f3eee4"
+              outlineColor={darkTheme ? "#172326" : "#f3eee4"}
             >
               {agent.status === "working"
                 ? officeActivityLabels[getOfficeActivity(agent)]

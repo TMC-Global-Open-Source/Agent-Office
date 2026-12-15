@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][ValidateSet('Enable', 'Disable')][string]$Action,
-    [string]$StartupDirectory = [Environment]::GetFolderPath('Startup')
+    [string]$StartupDirectory = [Environment]::GetFolderPath('Startup'),
+    [switch]$Share
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -17,7 +18,7 @@ try {
             }
         }
     }
-    Set-OfficeAutostart $Action $root $StartupDirectory
+    Set-OfficeAutostart $Action $root $StartupDirectory -Share:$Share
 } catch {
     Write-Error $_ -ErrorAction Continue
     exit 1

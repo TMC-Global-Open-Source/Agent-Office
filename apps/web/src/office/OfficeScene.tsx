@@ -59,6 +59,7 @@ function Scene({
   shadows,
   performanceMode,
   reducedMotion,
+  darkTheme,
   resetRef,
   zoomRef,
   view,
@@ -74,6 +75,7 @@ function Scene({
   shadows: boolean;
   performanceMode: boolean;
   reducedMotion: boolean;
+  darkTheme: boolean;
   resetRef: MutableRefObject<(() => void) | null>;
   zoomRef: MutableRefObject<((direction: number) => void) | null>;
   view: OfficeView;
@@ -306,7 +308,7 @@ function Scene({
   );
   return (
     <>
-      <color attach="background" args={["#e9e7df"]} />
+      <color attach="background" args={[darkTheme ? "#172326" : "#e9e7df"]} />
       <ambientLight intensity={0.85} />
       <directionalLight
         position={[8, 14, 5]}
@@ -318,11 +320,16 @@ function Scene({
       <hemisphereLight args={["#e7f3ee", "#8a8171", 0.45]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow>
         <planeGeometry args={[floorSize, floorSize]} />
-        <meshStandardMaterial color="#dfddd4" roughness={1} />
+        <meshStandardMaterial color={darkTheme ? "#344448" : "#dfddd4"} roughness={1} />
       </mesh>
       {!performanceMode && (
         <gridHelper
-          args={[floorSize, Math.ceil(floorSize / 1.6), "#c7c6bc", "#d2d0c7"]}
+          args={[
+            floorSize,
+            Math.ceil(floorSize / 1.6),
+            darkTheme ? "#53676a" : "#c7c6bc",
+            darkTheme ? "#45595c" : "#d2d0c7",
+          ]}
           position={[0, -0.02, 0]}
         />
       )}
@@ -342,8 +349,14 @@ function Scene({
           team.agentIds.some((id) => agents.some((agent) => agent.id === id)),
         )}
         labels={labels}
+        darkTheme={darkTheme}
       />
-      <JanitorEncounter allIdle={allIdle} reducedMotion={reducedMotion} labels={labels} />
+      <JanitorEncounter
+        allIdle={allIdle}
+        reducedMotion={reducedMotion}
+        labels={labels}
+        darkTheme={darkTheme}
+      />
       {agents.map((agent) => {
         if ((homeElapsed(agent, Date.now()) ?? -1) >= homeTimeline.gone) return null;
         const desk = byDesk.get(agent.id);
@@ -358,6 +371,7 @@ function Scene({
             onSelect={() => onSelect(agent.id)}
             labels={labels}
             reducedMotion={reducedMotion}
+            darkTheme={darkTheme}
           />
         );
       })}
@@ -385,6 +399,7 @@ function Scene({
             labels={labels}
             selected={selectedId === agent.id}
             reducedMotion={reducedMotion}
+            darkTheme={darkTheme}
             onSelect={() => onSelect(agent.id)}
           />
         );
@@ -417,6 +432,7 @@ export function OfficeScene(props: {
   shadows: boolean;
   performanceMode: boolean;
   reducedMotion: boolean;
+  darkTheme: boolean;
   resetRef: MutableRefObject<(() => void) | null>;
   zoomRef: MutableRefObject<((direction: number) => void) | null>;
 }) {

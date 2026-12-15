@@ -8,6 +8,7 @@ import { timingSafeEqual } from "node:crypto";
 import {
   ActivitySchema,
   AgentSchema,
+  AgentStateSchema,
   ConfigSchema,
   defaultConfig,
   type Agent,
@@ -219,6 +220,14 @@ export async function compactStoredDesks(): Promise<void> {
   ]);
 }
 
+function wasVisibleInOffice(agent: { status: string; metadata: string }): boolean {
+  const metadata: Record<string, unknown> = JSON.parse(agent.metadata);
+  return (
+    typeof metadata.archivedAt !== "string" &&
+    !isAwayFromOffice({ status: AgentStateSchema.parse(agent.status), metadata })
+  );
+}
+
 async function performSyncAgents(): Promise<Agent[]> {
   await runtimeRecorder.heartbeat(config.offlineThresholdMinutes);
   const incoming = (await provider.fetchAgents()).map((agent) => AgentSchema.parse(agent));
@@ -227,6 +236,7 @@ async function performSyncAgents(): Promise<Agent[]> {
     include: { desk: true },
   });
   const incomingIds = new Set(incoming.map((agent) => agent.id));
+  const removedAgents = new Set<string>();
   let removedDesk = false;
   for (const old of known) {
     const start = homeDeparture({ metadata: JSON.parse(old.metadata) });
@@ -240,6 +250,7 @@ async function performSyncAgents(): Promise<Agent[]> {
       await prisma.desk.delete({ where: { id: old.desk.id } });
       old.desk = null;
       removedDesk = true;
+      removedAgents.add(old.id);
       io?.emit("agent:removed", { id: old.id });
     }
   }
@@ -350,7 +361,9 @@ async function performSyncAgents(): Promise<Agent[]> {
       });
     }
     if (away) {
-      io?.emit("agent:removed", { id: agent.id });
+      if (prior && !removedAgents.has(agent.id) && wasVisibleInOffice(prior)) {
+        io?.emit("agent:removed", { id: agent.id });
+      }
     } else if (created && desk) {
       io?.emit("agent:created", normalized);
       io?.emit("desk:created", {
@@ -373,7 +386,8 @@ async function performSyncAgents(): Promise<Agent[]> {
           statusReason: "Agent was absent from the latest provider refresh.",
         },
       });
-      io?.emit("agent:removed", { id: old.id });
+      if (!removedAgents.has(old.id) && wasVisibleInOffice(old))
+        io?.emit("agent:removed", { id: old.id });
     }
   }
   lastSuccessfulRefresh = new Date().toISOString();
